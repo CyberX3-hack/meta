@@ -1,3 +1,12 @@
+/* ================= SHARED: NEON PALETTE FROM CSS VARIABLES ================= */
+const rootStyle = getComputedStyle(document.documentElement);
+const neonColors = [
+  rootStyle.getPropertyValue('--neon-cyan').trim()    || '#00ffff',
+  rootStyle.getPropertyValue('--neon-magenta').trim()  || '#ff00ff',
+  rootStyle.getPropertyValue('--neon-yellow').trim()   || '#ffff00',
+  rootStyle.getPropertyValue('--neon-orange').trim()   || '#ff6600'
+];
+
 /* ================= SPLASH SCREEN (RUN ONCE PER SESSION) ================= */
 const splash = document.getElementById("splash");
 const splashText = document.getElementById("splash-text");
@@ -5,10 +14,9 @@ const splashText = document.getElementById("splash-text");
 if (splash && splashText && !sessionStorage.getItem("splashSeen")) {
   sessionStorage.setItem("splashSeen", "true");
 
-  const text = "Zetech University"; // Splash text
-  splashText.textContent = ""; // Clear existing text
+  const text = "Zetech University";
+  splashText.textContent = "";
 
-  // Create each letter as a span
   [...text].forEach((char, i) => {
     const span = document.createElement("span");
     span.textContent = char === " " ? "\u00A0" : char;
@@ -17,22 +25,21 @@ if (splash && splashText && !sessionStorage.getItem("splashSeen")) {
     span.style.transform = "translateY(-50px)";
     span.style.transition = "all 0.5s ease";
 
-    // Gradient glow effect
-    span.style.background = "linear-gradient(90deg,#00ffff,#ff00ff,#ffff00)";
+    span.style.background =
+      `linear-gradient(90deg,${neonColors[0]},${neonColors[1]},${neonColors[2]})`;
     span.style.webkitBackgroundClip = "text";
     span.style.webkitTextFillColor = "transparent";
-    span.style.textShadow = "0 0 8px #00ffff, 0 0 12px #ff00ff, 0 0 16px #ffff00";
+    span.style.textShadow =
+      `0 0 8px ${neonColors[0]}, 0 0 12px ${neonColors[1]}, 0 0 16px ${neonColors[2]}`;
 
     splashText.appendChild(span);
 
-    // Animate letters one by one
     setTimeout(() => {
       span.style.opacity = "1";
       span.style.transform = "translateY(0)";
     }, i * 100);
   });
 
-  // Fade out splash after 3 seconds
   setTimeout(() => {
     splash.style.transition = "opacity 0.8s ease";
     splash.style.opacity = "0";
@@ -55,72 +62,63 @@ function goBack() {
 
 /* ================= BUBBLE BACKGROUND ================= */
 const canvas = document.getElementById('bubble-canvas');
-const ctx = canvas.getContext('2d');
-let bubbles = [];
+if (canvas) {
+  const ctx = canvas.getContext('2d');
+  let bubbles = [];
 
-function resizeCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
 
-// Use bright neon colors
-const neonColors = ['#00ffff', '#ff00ff', '#ffff00', '#ff6600'];
+  function createBubble() {
+    return {
+      x: Math.random() * canvas.width,
+      y: canvas.height + 20,
+      radius: 5 + Math.random() * 15,
+      speed: 0.5 + Math.random() * 1.5,
+      color: neonColors[Math.floor(Math.random() * neonColors.length)],
+      alpha: 0.5 + Math.random() * 0.5
+    };
+  }
 
-function createBubble() {
-  return {
-    x: Math.random() * canvas.width,
-    y: canvas.height + 20,
-    radius: 5 + Math.random() * 15,
-    speed: 0.5 + Math.random() * 1.5,
-    color: neonColors[Math.floor(Math.random() * neonColors.length)],
-    alpha: 0.5 + Math.random() * 0.5
-  };
-}
+  for (let i = 0; i < 80; i++) bubbles.push(createBubble());
 
-// Generate initial bubbles
-for (let i = 0; i < 80; i++) bubbles.push(createBubble());
+  function hexToRgb(hex) {
+    hex = hex.replace('#', '');
+    const bigint = parseInt(hex, 16);
+    const r = (bigint >> 16) & 255;
+    const g = (bigint >> 8) & 255;
+    const b = bigint & 255;
+    return `${r},${g},${b}`;
+  }
 
-function animateBubbles() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  function animateBubbles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  bubbles.forEach((b, i) => {
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${hexToRgb(b.color)}, ${b.alpha})`;
-    ctx.fill();
+    bubbles.forEach((b, i) => {
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${hexToRgb(b.color)}, ${b.alpha})`;
+      ctx.fill();
 
-    b.y -= b.speed;
+      b.y -= b.speed;
 
-    // Reset bubble if it goes off-screen
-    if (b.y + b.radius < 0) {
-      bubbles[i] = createBubble();
-    }
+      if (b.y + b.radius < 0) {
+        bubbles[i] = createBubble();
+      }
+    });
+
+    requestAnimationFrame(animateBubbles);
+  }
+  animateBubbles();
+
+  document.addEventListener('mousemove', e => {
+    const b = createBubble();
+    b.x = e.clientX;
+    b.y = e.clientY;
+    bubbles.push(b);
   });
-
-  requestAnimationFrame(animateBubbles);
 }
-animateBubbles();
-
-// Convert hex color to rgb for transparency
-function hexToRgb(hex) {
-  hex = hex.replace('#','');
-  const bigint = parseInt(hex,16);
-  const r = (bigint >> 16) & 255;
-  const g = (bigint >> 8) & 255;
-  const b = bigint & 255;
-  return `${r},${g},${b}`;
-}
-
-// Optional: interactive bubbles on mouse move
-document.addEventListener('mousemove', e => {
-  bubbles.push({
-    x: e.clientX,
-    y: e.clientY,
-    radius: 8 + Math.random() * 10,
-    speed: 1 + Math.random(),
-    color: neonColors[Math.floor(Math.random() * neonColors.length)],
-    alpha: 0.5 + Math.random() * 0.5
-  });
-});
