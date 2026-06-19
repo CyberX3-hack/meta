@@ -55,72 +55,96 @@ function goBack() {
 
 /* ================= BUBBLE BACKGROUND ================= */
 const canvas = document.getElementById('bubble-canvas');
-const ctx = canvas.getContext('2d');
-let bubbles = [];
 
-function resizeCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
+if (canvas) {
+  const ctx = canvas.getContext('2d');
 
-// Use bright neon colors
-const neonColors = ['#00ffff', '#ff00ff', '#ffff00', '#ff6600'];
+  if (!ctx) {
+    console.error('Failed to get 2D rendering context from bubble-canvas.');
+  } else {
+    const MAX_BUBBLES = 200;
+    let bubbles = [];
 
-function createBubble() {
-  return {
-    x: Math.random() * canvas.width,
-    y: canvas.height + 20,
-    radius: 5 + Math.random() * 15,
-    speed: 0.5 + Math.random() * 1.5,
-    color: neonColors[Math.floor(Math.random() * neonColors.length)],
-    alpha: 0.5 + Math.random() * 0.5
-  };
-}
-
-// Generate initial bubbles
-for (let i = 0; i < 80; i++) bubbles.push(createBubble());
-
-function animateBubbles() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  bubbles.forEach((b, i) => {
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${hexToRgb(b.color)}, ${b.alpha})`;
-    ctx.fill();
-
-    b.y -= b.speed;
-
-    // Reset bubble if it goes off-screen
-    if (b.y + b.radius < 0) {
-      bubbles[i] = createBubble();
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
     }
-  });
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
 
-  requestAnimationFrame(animateBubbles);
+    // Use bright neon colors
+    const neonColors = ['#00ffff', '#ff00ff', '#ffff00', '#ff6600'];
+
+    function createBubble() {
+      return {
+        x: Math.random() * canvas.width,
+        y: canvas.height + 20,
+        radius: 5 + Math.random() * 15,
+        speed: 0.5 + Math.random() * 1.5,
+        color: neonColors[Math.floor(Math.random() * neonColors.length)],
+        alpha: 0.5 + Math.random() * 0.5
+      };
+    }
+
+    // Convert hex color to rgb for transparency
+    function hexToRgb(hex) {
+      if (typeof hex !== 'string') {
+        console.warn('hexToRgb: expected a string, got', typeof hex);
+        return '0,0,0';
+      }
+      hex = hex.replace('#', '');
+      if (!/^[0-9a-fA-F]{6}$/.test(hex)) {
+        console.warn('hexToRgb: invalid hex color "' + hex + '"');
+        return '0,0,0';
+      }
+      const bigint = parseInt(hex, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `${r},${g},${b}`;
+    }
+
+    // Generate initial bubbles
+    for (let i = 0; i < 80; i++) bubbles.push(createBubble());
+
+    function animateBubbles() {
+      try {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        bubbles.forEach((b, i) => {
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${hexToRgb(b.color)}, ${b.alpha})`;
+          ctx.fill();
+
+          b.y -= b.speed;
+
+          // Reset bubble if it goes off-screen
+          if (b.y + b.radius < 0) {
+            bubbles[i] = createBubble();
+          }
+        });
+      } catch (err) {
+        console.error('Bubble animation error:', err);
+      }
+
+      requestAnimationFrame(animateBubbles);
+    }
+    animateBubbles();
+
+    // Interactive bubbles on mouse move (capped to prevent memory issues)
+    document.addEventListener('mousemove', e => {
+      if (bubbles.length >= MAX_BUBBLES) {
+        bubbles.shift();
+      }
+      bubbles.push({
+        x: e.clientX,
+        y: e.clientY,
+        radius: 8 + Math.random() * 10,
+        speed: 1 + Math.random(),
+        color: neonColors[Math.floor(Math.random() * neonColors.length)],
+        alpha: 0.5 + Math.random() * 0.5
+      });
+    });
+  }
 }
-animateBubbles();
-
-// Convert hex color to rgb for transparency
-function hexToRgb(hex) {
-  hex = hex.replace('#','');
-  const bigint = parseInt(hex,16);
-  const r = (bigint >> 16) & 255;
-  const g = (bigint >> 8) & 255;
-  const b = bigint & 255;
-  return `${r},${g},${b}`;
-}
-
-// Optional: interactive bubbles on mouse move
-document.addEventListener('mousemove', e => {
-  bubbles.push({
-    x: e.clientX,
-    y: e.clientY,
-    radius: 8 + Math.random() * 10,
-    speed: 1 + Math.random(),
-    color: neonColors[Math.floor(Math.random() * neonColors.length)],
-    alpha: 0.5 + Math.random() * 0.5
-  });
-});
