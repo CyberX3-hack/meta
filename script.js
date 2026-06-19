@@ -44,13 +44,16 @@ if (splash && splashText && !sessionStorage.getItem("splashSeen")) {
 }
 
 /* ================= BACK BUTTON (NO RELOAD) ================= */
-function goBack() {
-  document.body.style.transition = "opacity 0.3s ease";
-  document.body.style.opacity = "0";
-  setTimeout(() => {
-    if (history.length > 1) history.back();
-    else window.location.href = "index.html";
-  }, 300);
+const backBtn = document.getElementById("back-btn");
+if (backBtn) {
+  backBtn.addEventListener("click", function () {
+    document.body.style.transition = "opacity 0.3s ease";
+    document.body.style.opacity = "0";
+    setTimeout(function () {
+      if (history.length > 1) history.back();
+      else window.location.href = "index.html";
+    }, 300);
+  });
 }
 
 /* ================= BUBBLE BACKGROUND ================= */
@@ -113,14 +116,17 @@ function hexToRgb(hex) {
   return `${r},${g},${b}`;
 }
 
-// Optional: interactive bubbles on mouse move
+const MAX_BUBBLES = 200;
+
 document.addEventListener('mousemove', e => {
-  bubbles.push({
-    x: e.clientX,
-    y: e.clientY,
-    radius: 8 + Math.random() * 10,
-    speed: 1 + Math.random(),
-    color: neonColors[Math.floor(Math.random() * neonColors.length)],
-    alpha: 0.5 + Math.random() * 0.5
-  });
+  if (bubbles.length < MAX_BUBBLES) {
+    bubbles.push({
+      x: e.clientX,
+      y: e.clientY,
+      radius: 8 + Math.random() * 10,
+      speed: 1 + Math.random(),
+      color: neonColors[Math.floor(Math.random() * neonColors.length)],
+      alpha: 0.5 + Math.random() * 0.5
+    });
+  }
 });
